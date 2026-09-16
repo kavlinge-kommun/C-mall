@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="sv" xmlns:mso="urn:schemas-microsoft-com:office:office" xmlns:msdt="uuid:C2F41010-65B3-11d1-A29F-00AA00C14882">
+<html lang="sv">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -167,14 +167,6 @@
     z-index: 1000; font-family: inherit;
   }
 </style>
-
-<!--[if gte mso 9]><xml>
-<mso:CustomDocumentProperties>
-<mso:_dlc_DocId msdt:dt="string">NAQPJTHRR6SY-2073631026-1545224</mso:_dlc_DocId>
-<mso:_dlc_DocIdItemGuid msdt:dt="string">dec6809a-32dc-4755-8049-b157ea94c441</mso:_dlc_DocIdItemGuid>
-<mso:_dlc_DocIdUrl msdt:dt="string">https://skakom.sharepoint.com/sites/Kavlingesgemensammafiler/_layouts/15/DocIdRedir.aspx?ID=NAQPJTHRR6SY-2073631026-1545224, NAQPJTHRR6SY-2073631026-1545224</mso:_dlc_DocIdUrl>
-</mso:CustomDocumentProperties>
-</xml><![endif]-->
 </head>
 <body>
 
@@ -568,10 +560,11 @@ async function handleFile(file) {
   catch (_) { showToast('⚠️ Kunde inte läsa filen', '#dc2626'); return; }
 
   let list = null;
+  let genererad = null;
   try {
     const json = JSON.parse(text);
     list = extractList(json);
-    if (json && !Array.isArray(json) && json.genererad) importedAt = json.genererad;
+    if (json && !Array.isArray(json) && json.genererad) genererad = json.genererad;
   } catch (_) {
     showToast('⚠️ Filen är inte giltig JSON — förväntar formatet från cmail_data.json', '#dc2626');
     return;
@@ -581,7 +574,9 @@ async function handleFile(file) {
   if (norm.length < 1) { showToast('⚠️ Hittade inga mallar i filen', '#dc2626'); return; }
 
   mallar = norm;
-  if (!importedAt) importedAt = new Date().toISOString();
+  // Datumet speglar filens egen ålder: inbäddat "genererad" > filens ändringsdatum > nu.
+  importedAt = genererad
+    || (file.lastModified ? new Date(file.lastModified).toISOString() : new Date().toISOString());
   importedFile = file.name;
   saveToStorage();
   renderStats();
@@ -630,7 +625,12 @@ async function init() {
       const norm = normalize(extractList(json) || []);
       if (norm.length) {
         mallar = norm;
-        importedAt = (json && !Array.isArray(json) && json.genererad) ? json.genererad : new Date().toISOString();
+        // Datumet ska spegla filens egen ålder, inte när sidan öppnas.
+        // Prioritet: inbäddat "genererad"-fält > filens Last-Modified > nu.
+        const lastMod = res.headers.get('Last-Modified');
+        importedAt = (json && !Array.isArray(json) && json.genererad)
+          ? json.genererad
+          : (lastMod ? new Date(lastMod).toISOString() : new Date().toISOString());
         importedFile = 'cmail_data.json';
         loaded = true;
         saveToStorage();
