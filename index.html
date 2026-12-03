@@ -347,7 +347,7 @@ function idsHtml(r, q) {
   const id  = r.altsign ? hl(r.altsign, q) : '<span class="tom">—</span>';
   const sig = r.sign    ? hl(r.sign, q)    : '<span class="tom">—</span>';
   return `<span class="rcpt-ids" title="Användar-id (ANVÄNDARE2 / ALTSIGN) · Signatur (ANVÄNDARE)">` +
-         `<span class="lbl">id</span>${id}<span class="sep">·</span><span class="lbl">sign</span>${sig}</span>`;  // id = 6 tecken, sign = 3 tecken
+         `${id} ${sig}</span>`;  // id = 6 tecken, sign = 3 tecken
 }
 
 // ── RENDER ────────────────────────────────────────────────────────────
