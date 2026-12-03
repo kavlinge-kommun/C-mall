@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="sv">
+<html lang="sv" xmlns:mso="urn:schemas-microsoft-com:office:office" xmlns:msdt="uuid:C2F41010-65B3-11d1-A29F-00AA00C14882">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -97,12 +97,8 @@
   td.desc-col.tom { color: #cbd5e1; font-style: italic; }
 
   /* Recipients / chain */
-  .chain { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; }
-  .rcpt { display: inline-flex; align-items: center; gap: 4px; }
-  .rcpt.sparrad { color: #dc2626; }
-  .rcpt.saknas  { color: #b45309; font-style: italic; }
-  .rcpt.ingen_epost { color: #b45309; }
-  .chain-arrow { color: #94a3b8; font-weight: 700; margin: 0 2px; }
+  .chain { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 4px; }
+  .rcpt { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.25; }
   .lock-ico { font-size: 11px; }
   .emails { display: flex; flex-direction: column; gap: 2px; }
   .emails a { color: #1d4ed8; text-decoration: none; font-size: 13px; }
@@ -167,6 +163,14 @@
     z-index: 1000; font-family: inherit;
   }
 </style>
+
+<!--[if gte mso 9]><xml>
+<mso:CustomDocumentProperties>
+<mso:_dlc_DocId msdt:dt="string">NAQPJTHRR6SY-2073631026-1545224</mso:_dlc_DocId>
+<mso:_dlc_DocIdItemGuid msdt:dt="string">dec6809a-32dc-4755-8049-b157ea94c441</mso:_dlc_DocIdItemGuid>
+<mso:_dlc_DocIdUrl msdt:dt="string">https://skakom.sharepoint.com/sites/Kavlingesgemensammafiler/_layouts/15/DocIdRedir.aspx?ID=NAQPJTHRR6SY-2073631026-1545224, NAQPJTHRR6SY-2073631026-1545224</mso:_dlc_DocIdUrl>
+</mso:CustomDocumentProperties>
+</xml><![endif]-->
 </head>
 <body>
 
@@ -201,7 +205,7 @@
 
 <div class="search-wrap">
   <span class="search-icon">🔍</span>
-  <input class="search-input" id="search" type="text" placeholder="Sök på nummer, beskrivning, namn eller e-post…" oninput="onSearch()">
+  <input class="search-input" id="search" type="text" placeholder="Sök på nummer, beskrivning, namn, användar-id, signatur eller e-post…" oninput="onSearch()">
   <button class="search-clear" id="search-clear" onclick="clearSearch()">×</button>
 </div>
 
@@ -234,7 +238,7 @@
       <tr>
         <th onclick="setSort('mall')">Nummer <span class="sort-arrow" data-k="mall">↕</span></th>
         <th onclick="setSort('beskrivning')">Beskrivning <span class="sort-arrow" data-k="beskrivning">↕</span></th>
-        <th class="no-sort">Mottagare</th>
+        <th class="no-sort">Mottagare <span style="font-weight:400;opacity:0.6;text-transform:none;letter-spacing:0">(användar-id · signatur)</span></th>
         <th class="no-sort">E-post</th>
         <th onclick="setSort('status')">Status <span class="sort-arrow" data-k="status">↕</span></th>
       </tr>
@@ -338,6 +342,14 @@ function hl(text, q) {
   return t.replace(new RegExp(`(${e})`, 'gi'), '<mark>$1</mark>');
 }
 
+// Användar-id (ANVÄNDARE2 = ANV.ALTSIGN, t.ex. DADA18) och signatur (ANVÄNDARE, t.ex. DAD) under namnet
+function idsHtml(r, q) {
+  const id  = r.altsign ? hl(r.altsign, q) : '<span class="tom">—</span>';
+  const sig = r.sign    ? hl(r.sign, q)    : '<span class="tom">—</span>';
+  return `<span class="rcpt-ids" title="Användar-id (ANVÄNDARE2 / ALTSIGN) · Signatur (ANVÄNDARE)">` +
+         `<span class="lbl">id</span>${id}<span class="sep">·</span><span class="lbl">sign</span>${sig}</span>`;  // id = 6 tecken, sign = 3 tecken
+}
+
 // ── RENDER ────────────────────────────────────────────────────────────
 function render() {
   if (!mallar.length) { renderEmpty(); return; }
@@ -355,8 +367,8 @@ function render() {
       // Mottagarkedja
       const chain = m.mottagare.map(r => {
         const lock = r.status === 'sparrad' ? '<span class="lock-ico">🔒</span>' : '';
-        const nm = r.namn ? hl(r.namn, q) : '<span class="saknas">okänd mottagare</span>';
-        return `<span class="rcpt ${r.status}">${lock}${nm}</span>`;
+        const nm = r.namn ? hl(r.namn, q) : 'okänd mottagare';
+        return `<span class="rcpt ${r.status}"><span class="rcpt-name">${lock}${nm}</span>${idsHtml(r, q)}</span>`;
       }).join('<span class="chain-arrow">→</span>');
       const chainBadge = m.kedja ? `<span class="badge badge-chain">🔗 ${m.mottagare.length}</span>` : '';
 
